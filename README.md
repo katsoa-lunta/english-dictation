@@ -1,6 +1,6 @@
 # 英语听写 English Dictation
 
-面向中小学生的英语单词听写练习应用。上传单词表照片，OCR 识别出单词列表，逐个 TTS 播放发音，用户拼写并即时判对错，最后展示成绩单与错词本。
+面向中小学生的英语单词听写练习应用。上传单词表照片，OCR 识别出单词列表，逐个 TTS 播放发音，用户拼写并即时判对错，最后展示成绩单与错词本。自带 45 本教材词书（2.3 万词），不拍照也能直接选词练。
 
 ## 核心功能
 
@@ -20,6 +20,7 @@
 
 - **OCR 识词**：多模态模型双视角复核（提取视角 + 找漏视角并行识别，双命中才收录）；Sharp 生成原色图与增强图双视图交叉对照；本地约 27.5 万词英语词典 + 结构规则双重过滤，自动拦截序号、页码、网址与乱码；仅单视角命中的可疑词进「待确认区」由用户一键决定，不直接丢弃（上限 80 词，图片上限 10MB）
 - **可编辑词表**：识别结果支持逐个删除、手动追加、整段粘贴批量导入
+- **内置词库**：45 本教材词书、2.3 万词条（人教/外研社/北师大版小初高各册 + 中高考考纲 + 四六级），含音标与中文释义；按分类浏览词书、预览词条，整本载入或随机抽 20/50 词；`public/wordbooks/` 静态文件按需加载
 - **四层 TTS 频率控制**：内存 LRU 缓存（300 条）→ 并发请求去重 → 每 IP 每分钟 30 次滑动窗口限流 → 单词白名单校验，避免上游被反复调用
 - **发音体验**：三档语速（慢速 -20 / 标准 0 / 快速 30），换档自动重播当前词；前端 700ms 节流 + 下一词预取，连续听写不卡顿
 - **即时判卷**：忽略大小写与首尾空格，答错后展示正确拼写并记入错词本
@@ -44,6 +45,7 @@ src/
 ├── components/
 │   ├── dictation-app.tsx        # 阶段状态机：upload → practice → result
 │   ├── upload-stage.tsx         # 拍照/拖拽上传、识别结果编辑、待确认区
+│   ├── wordbook-picker.tsx      # 内置词库选择器（分类/词书/预览/抽词）
 │   ├── practice-stage.tsx       # 听写练习：自动播放、拼写判定、语速调节
 │   ├── result-stage.tsx         # 成绩单（环形进度）、错词本、复习入口
 │   └── font-preload.tsx         # 字体预加载
@@ -53,9 +55,11 @@ src/
 ├── lib/
 │   ├── types.ts                 # 共享类型 + sanitizeWord 入参校验
 │   ├── word-filter.ts           # OCR 词典过滤（27.5 万词 + 课本词补充表）
+│   ├── wordbooks.ts             # 内置词库按需加载器（script 注入 + 缓存）
 │   ├── english-words.json       # 英语词典数据
 │   └── utils.ts                 # cn() 等工具函数
 └── server.ts                    # 生产服务器入口（tsup 打包为 dist/server.js）
+public/wordbooks/                # 内置词库数据（index.js 索引 + 45 本词书 .js）
 scripts/                         # 各平台的 prepare / dev / build / start / validate 脚本
 assets/                          # 需求文档
 DESIGN.md                        # 设计规范（色彩、字体、动效、禁忌）
@@ -100,6 +104,8 @@ pnpm build
 
 `src/lib/english-words.json` 来源于 `an-array-of-english-words`（MIT），许可证见 `src/lib/english-words.LICENSE.txt`。另补充了常见教材姓名、缩写和缩写形式。
 
+内置词库（`public/wordbooks/`）整理自 [kajweb/dict](https://github.com/kajweb/dict) 开源词库：人教版小学 8 册 / 初中 5 册 / 高中 11 册、外研社版初中 6 册、北师大版高中 11 册、中考与高考考纲词汇、CET4/6，共 45 本 23,184 词条，保留单词、音标与首个中文释义。
+
 TTS 请求格式：
 
 ```json
@@ -131,4 +137,4 @@ MIT
 
 ## 相关项目
 
-[English-dictation-web](https://github.com/katsoa-lunta/English-dictation-web)：纯前端单文件版（Tesseract.js OCR + 系统语音），无需部署、打开网页即用，[在线体验](https://katsoa-lunta.github.io/English-dictation-web/)。本仓库（Next.js 版）提供多模态 LLM OCR 与云端 TTS，识别与发音质量更高，需要 Coze 运行时。两版单词校验口径不同：本版允许连字符/撇号/空格短语（1–40 字符），网页版仅保留 2–20 个纯字母单词。
+[English-dictation-web](https://github.com/katsoa-lunta/English-dictation-web)：纯前端单文件版（Tesseract.js OCR + 系统语音），无需部署、打开网页即用，[在线体验](https://katsoa-lunta.github.io/English-dictation-web/)。本仓库（Next.js 版）提供多模态 LLM OCR 与云端 TTS，识别与发音质量更高，需要 Coze 运行时。两版单词校验口径一致：均允许连字符/撇号/空格短语（OCR 识别结果仍按 2–20 纯字母过滤）。两版均内置同一套 45 本词书。

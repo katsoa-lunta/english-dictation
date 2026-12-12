@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { WordbookPicker } from '@/components/wordbook-picker';
 import { sanitizeWord, type OcrResponse } from '@/lib/types';
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -313,6 +314,14 @@ export function UploadStage({ onStart }: UploadStageProps) {
           </CardContent>
         </Card>
       )}
+
+      {/* 内置词库入口 */}
+      <WordbookPicker
+        onPick={picked => {
+          setError(null);
+          mergeWords(picked);
+        }}
+      />
 
       {/* 手动输入入口 */}
       {!manualOpen ? (
