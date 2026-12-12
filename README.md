@@ -24,7 +24,7 @@
 - **发音体验**：三档语速（慢速 -20 / 标准 0 / 快速 30），换档自动重播当前词；前端 700ms 节流 + 下一词预取，连续听写不卡顿
 - **即时判卷**：忽略大小写与首尾空格，答错后展示正确拼写并记入错词本
 - **错词复习队列**：只重练错词，可以反复刷到全对
-- **移动端优先**：单列 `max-w-md`，触控目标 ≥ 48px，底部主操作区拇指可达
+- **移动端优先**：单列 `max-w-md`，主操作触控目标 ≥ 48px，底部主操作区拇指可达
 
 ## 技术栈
 
@@ -58,9 +58,10 @@ src/
 ├── hooks/
 │   ├── use-tts-player.ts        # 音频播放器：缓存 + 节流 + 预取
 │   └── use-mobile.ts            # 响应式断点
-└── lib/
-    ├── types.ts                 # 共享类型 + sanitizeWord 入参校验
-    └── utils.ts                 # cn() 等工具函数
+├── lib/
+│   ├── types.ts                 # 共享类型 + sanitizeWord 入参校验
+│   └── utils.ts                 # cn() 等工具函数
+└── server.ts                    # 生产服务器入口（tsup 打包为 dist/server.js）
 scripts/                         # 各平台的 prepare / dev / build / start / validate 脚本
 assets/                          # 需求文档
 DESIGN.md                        # 设计规范（色彩、字体、动效、禁忌）
@@ -87,6 +88,7 @@ pnpm start
 
 ```bash
 pnpm lint        # ESLint（带缓存）
+pnpm lint:build  # ESLint（生产构建口径，validate 会跑到）
 pnpm lint:style  # Stylelint
 pnpm ts-check    # TypeScript 类型检查
 pnpm validate    # 类型 + ESLint + Stylelint 一起跑
@@ -138,3 +140,9 @@ pnpm validate    # 类型 + ESLint + Stylelint 一起跑
 ## License
 
 MIT
+
+---
+
+## 相关项目
+
+[English-dictation-web](https://github.com/katsoa-lunta/English-dictation-web)：纯前端单文件版（Tesseract.js OCR + 系统语音），无需部署、打开网页即用，[在线体验](https://katsoa-lunta.github.io/English-dictation-web/)。本仓库（Next.js 版）提供多模态 LLM OCR 与云端 TTS，识别与发音质量更高，需要 Coze 运行时。两版单词校验口径不同：本版允许连字符/撇号/空格短语（1–40 字符），网页版仅保留 2–20 个纯字母单词。
