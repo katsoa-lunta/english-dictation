@@ -10,7 +10,9 @@
 
 | 功能 | 文件 |
 |---|---|
-| OCR 识别（多模态 LLM，doubao-seed-2-0-lite） | `src/app/api/ocr/route.ts` |
+| OCR 识别（原色图 + 增强图双视图 + 双 LLM 复核） | `src/app/api/ocr/route.ts` |
+| OCR 英语词典与乱码过滤 | `src/lib/word-filter.ts`、`src/lib/english-words.json` |
+| OCR 过滤规则测试 | `src/lib/word-filter.test.ts` |
 | TTS 合成（缓存 + 并发去重 + 滑动窗口限流） | `src/app/api/tts/route.ts` |
 | 前端 TTS 播放器（缓存 + 700ms 节流 + 预取） | `src/hooks/use-tts-player.ts` |
 | 阶段状态机（upload/practice/result） | `src/components/dictation-app.tsx` |

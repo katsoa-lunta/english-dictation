@@ -28,6 +28,7 @@ export function UploadStage({ onStart }: UploadStageProps) {
   const [recognizing, setRecognizing] = useState(false);
   const [recognized, setRecognized] = useState(false);
   const [words, setWords] = useState<string[]>([]);
+  const [uncertain, setUncertain] = useState<string[]>([]);
   const [newWord, setNewWord] = useState('');
   const [manualOpen, setManualOpen] = useState(false);
   const [manualText, setManualText] = useState('');
@@ -63,6 +64,7 @@ export function UploadStage({ onStart }: UploadStageProps) {
     setError(null);
     setFile(selected);
     setRecognized(false);
+    setUncertain([]);
     if (previewRef.current) URL.revokeObjectURL(previewRef.current);
     const url = URL.createObjectURL(selected);
     previewRef.current = url;
@@ -94,6 +96,8 @@ export function UploadStage({ onStart }: UploadStageProps) {
       }
       setRecognized(true);
       mergeWords(data.words);
+      // 已确认列表里的词不再出现在待确认区
+      setUncertain((data.uncertain ?? []).filter(w => !words.includes(w)));
     } catch {
       setError('网络异常，识别失败，请重试');
     } finally {
@@ -114,6 +118,11 @@ export function UploadStage({ onStart }: UploadStageProps) {
     mergeWords(valid);
     setManualText('');
     setManualOpen(false);
+  };
+
+  const addUncertainWord = (word: string) => {
+    setUncertain(prev => prev.filter(w => w !== word));
+    mergeWords([word]);
   };
 
   const addSingleWord = () => {
@@ -260,6 +269,46 @@ export function UploadStage({ onStart }: UploadStageProps) {
                 <Plus />
                 添加
               </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* 待确认词区：双视角识别中仅单视角命中的词典合法词 */}
+      {uncertain.length > 0 && (
+        <Card className="border-amber-300/60 bg-amber-50/60 dark:bg-amber-950/20">
+          <CardContent className="flex flex-col gap-3 p-4">
+            <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">
+              🤔 待确认（{uncertain.length}）
+            </p>
+            <p className="text-xs text-muted-foreground">
+              这些词只被识别到一次，可能是漏词也可能是误识别，确认后点 ＋ 加入列表
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {uncertain.map(word => (
+                <span
+                  key={word}
+                  className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-100 py-1.5 pl-3 pr-1.5 text-sm font-medium text-amber-800 dark:border-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+                >
+                  {word}
+                  <button
+                    type="button"
+                    aria-label={`加入 ${word}`}
+                    onClick={() => addUncertainWord(word)}
+                    className="flex size-5 items-center justify-center rounded-full text-green-600 transition-colors hover:bg-green-100 dark:hover:bg-green-900/40"
+                  >
+                    <Plus className="size-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`忽略 ${word}`}
+                    onClick={() => setUncertain(prev => prev.filter(w => w !== word))}
+                    className="flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-wrong-soft hover:text-wrong"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </span>
+              ))}
             </div>
           </CardContent>
         </Card>

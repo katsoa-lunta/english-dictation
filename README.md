@@ -1,8 +1,8 @@
-# 英语单词听写本 · English Dictation
+# 英语听写 English Dictation
 
-> 拍下课本上的单词表 → 自动识别出词 → 逐词播放发音 → 孩子拼写、即时判卷 → 出成绩单和错词本。
+面向中小学生的英语单词听写练习应用。上传单词表照片，OCR 识别出单词列表，逐个 TTS 播放发音，用户拼写并即时判对错，最后展示成绩单与错词本。
 
-一个移动端优先的英语听写小工具。界面做成一本「数字听写本」：米白纸面、铅笔墨色、老师红笔的订正，而不是常见的蓝紫渐变教育 App。
+## 核心功能
 
 ---
 
@@ -18,7 +18,7 @@
 
 ## 核心特性
 
-- **OCR 识词**：多模态模型识别图片中的英文单词/短语，自动去重、忽略中文释义与音标，多栏排版也能处理（上限 80 词，图片上限 8MB）
+- **OCR 识词**：多模态模型双视角复核（提取视角 + 找漏视角并行识别，双命中才收录）；Sharp 生成原色图与增强图双视图交叉对照；本地约 27.5 万词英语词典 + 结构规则双重过滤，自动拦截序号、页码、网址与乱码；仅单视角命中的可疑词进「待确认区」由用户一键决定，不直接丢弃（上限 80 词，图片上限 10MB）
 - **可编辑词表**：识别结果支持逐个删除、手动追加、整段粘贴批量导入
 - **四层 TTS 频率控制**：内存 LRU 缓存（300 条）→ 并发请求去重 → 每 IP 每分钟 30 次滑动窗口限流 → 单词白名单校验，避免上游被反复调用
 - **发音体验**：三档语速（慢速 -20 / 标准 0 / 快速 30），换档自动重播当前词；前端 700ms 节流 + 下一词预取，连续听写不卡顿
@@ -28,15 +28,7 @@
 
 ## 技术栈
 
-| 层 | 选型 |
-|---|---|
-| 框架 | Next.js 16（App Router）+ React 19 |
-| 语言 | TypeScript 5（strict） |
-| UI | shadcn/ui（基于 Radix UI）+ Tailwind CSS 4 |
-| 图标 | lucide-react |
-| 字体 | Lexend（英文/数字）+ Noto Sans SC（中文） |
-| AI 能力 | `coze-coding-dev-sdk`（多模态 OCR + 中英双语 TTS） |
-| 包管理 | pnpm 9（`preinstall` 强制校验，npm/yarn 会被拦下） |
+Next.js 16 + React 19 + TypeScript 5 + Tailwind CSS 4 + shadcn/ui + Motion
 
 ## 目录结构
 
@@ -47,11 +39,11 @@ src/
 │   ├── layout.tsx               # 根布局、字体与元信息
 │   ├── globals.css              # 设计 token（纸面/墨色/琥珀黄…）
 │   └── api/
-│       ├── ocr/route.ts         # 图片 → 单词列表（多模态 LLM）
+│       ├── ocr/route.ts         # 图片 → 单词列表（多模态 LLM，双视角复核）
 │       └── tts/route.ts         # 单词 + 语速 → 音频地址（缓存/去重/限流）
 ├── components/
 │   ├── dictation-app.tsx        # 阶段状态机：upload → practice → result
-│   ├── upload-stage.tsx         # 拍照/拖拽上传、识别结果编辑
+│   ├── upload-stage.tsx         # 拍照/拖拽上传、识别结果编辑、待确认区
 │   ├── practice-stage.tsx       # 听写练习：自动播放、拼写判定、语速调节
 │   ├── result-stage.tsx         # 成绩单（环形进度）、错词本、复习入口
 │   └── font-preload.tsx         # 字体预加载
@@ -60,6 +52,8 @@ src/
 │   └── use-mobile.ts            # 响应式断点
 ├── lib/
 │   ├── types.ts                 # 共享类型 + sanitizeWord 入参校验
+│   ├── word-filter.ts           # OCR 词典过滤（27.5 万词 + 课本词补充表）
+│   ├── english-words.json       # 英语词典数据
 │   └── utils.ts                 # cn() 等工具函数
 └── server.ts                    # 生产服务器入口（tsup 打包为 dist/server.js）
 scripts/                         # 各平台的 prepare / dev / build / start / validate 脚本
@@ -73,18 +67,13 @@ AGENTS.md                        # 项目上下文与集成约束
 需要 Node.js 20+ 与 pnpm 9+。
 
 ```bash
-# 安装依赖（会走 .npmrc 中配置的国内镜像）
 pnpm install
-
-# 开发模式，默认 http://localhost:5000
 pnpm dev
-
-# 生产构建 / 启动
-pnpm build
-pnpm start
 ```
 
-其他脚本：
+访问 http://localhost:5000
+
+## 规则测试
 
 ```bash
 pnpm lint        # ESLint（带缓存）
@@ -92,29 +81,26 @@ pnpm lint:build  # ESLint（生产构建口径，validate 会跑到）
 pnpm lint:style  # Stylelint
 pnpm ts-check    # TypeScript 类型检查
 pnpm validate    # 类型 + ESLint + Stylelint 一起跑
+pnpm exec tsx --test src/lib/word-filter.test.ts  # OCR 词典过滤规则单测
 ```
 
-### 关于运行环境
+测试覆盖数字与字母数字混合拦截、乱码过滤、真实单词与短语保留、重复项去重等场景。
 
-`/api/ocr` 与 `/api/tts` 通过 `coze-coding-dev-sdk` 调用上游模型，并用 `HeaderUtils.extractForwardHeaders` 透传请求头。这意味着**完整的 AI 能力需要在扣子编程（Coze Coding）运行时里运行**；把项目 clone 到本地只做前端调试时，页面能打开，但识词与发音接口需要相应的运行环境支持。
+## 构建
 
-## 接口约定
-
-### `POST /api/ocr`
-
-请求：`multipart/form-data`，字段 `image`（≤ 8MB）
-
-响应：
-
-```json
-{ "words": ["apple", "banana", "mother-in-law"] }
+```bash
+pnpm build
 ```
 
-失败时返回 `{ "error": "可读的错误说明" }`。识别结果统一小写、去重、保留连字符与撇号，单词长度 1–40 且需匹配 `^[a-z][a-z\s'-]*$`。
+## 部署
 
-### `POST /api/tts`
+支持 Coze Coding 一键部署，或使用 `scripts/start.sh` 启动生产服务器。
 
-请求：
+## 词典数据
+
+`src/lib/english-words.json` 来源于 `an-array-of-english-words`（MIT），许可证见 `src/lib/english-words.LICENSE.txt`。另补充了常见教材姓名、缩写和缩写形式。
+
+TTS 请求格式：
 
 ```json
 { "word": "apple", "rate": 0 }

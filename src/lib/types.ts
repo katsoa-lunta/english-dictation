@@ -1,41 +1,83 @@
-/** 听写练习中的单词状态 */
+export type DictationWord = {
+  id: string;
+  word: string;
+  correct: boolean | null;
+  attempts: number;
+};
+
+export type DictationRecord = {
+  id: string;
+  createdAt: string;
+  total: number;
+  correct: number;
+  wrong: number;
+  wrongWords: string[];
+};
+
+export type Stage = "upload" | "practice" | "result";
+
 export type WordResult = {
   word: string;
-  /** 用户提交的拼写 */
   spelling: string;
   correct: boolean;
 };
 
-/** 练习阶段 */
-export type Stage = 'upload' | 'practice' | 'result';
-
-/** OCR 接口响应 */
-export type OcrResponse = {
-  words?: string[];
-  error?: string;
-};
-
-/** TTS 接口响应 */
-export type TtsResponse = {
-  audioUri?: string;
-  cached?: boolean;
-  error?: string;
-};
-
-/** 语速档位（映射到 TTS speechRate: -50 ~ 100） */
-export const SPEECH_RATES = [
-  { label: '慢速', value: -20 },
-  { label: '标准', value: 0 },
-  { label: '快速', value: 30 },
-] as const;
-
 export const DEFAULT_SPEECH_RATE = 0;
 
-/** 校验并清洗一个单词/短语，非法则返回 null */
-export function sanitizeWord(raw: string): string | null {
-  const cleaned = raw.trim().toLowerCase().replace(/\s+/g, ' ');
-  if (cleaned.length < 1 || cleaned.length > 40) return null;
-  // 仅允许英文字母、空格、连字符、撇号
-  if (!/^[a-z][a-z\s''-]*$/.test(cleaned)) return null;
-  return cleaned;
+export const SPEECH_RATES: { value: number; label: string }[] = [
+  { value: -20, label: "慢速" },
+  { value: 0, label: "标准" },
+  { value: 30, label: "快速" },
+];
+
+export type OcrResponse = {
+  words: string[];
+  uncertain?: string[];
+  rejectedCount?: number;
+  error?: string;
+};
+
+export type TtsResponse = {
+  audioUri?: string;
+  error?: string;
+};
+
+/**
+ * Structural cleanup shared by OCR and manual entry.
+ * It removes list labels and punctuation, but never repairs a suspicious spelling.
+ */
+export function sanitizeWord(raw: string): string {
+  const word = raw
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[’‘`´]/g, "'")
+    .replace(/[‐‑‒–—]/g, "-")
+    .replace(/^\s*\d{1,3}\s*[.)、:：-]\s*/, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^[^a-z0-9]+/, "")
+    .replace(/[^a-z0-9]+$/, "");
+
+  if (!word || word.length > 48 || /\d/.test(word)) {
+    return "";
+  }
+
+  const parts = word.split(" ");
+  if (parts.length > 4) {
+    return "";
+  }
+
+  for (const part of parts) {
+    if (
+      !part ||
+      part.length > 24 ||
+      !/^[a-z]+(?:['-][a-z]+)*$/.test(part) ||
+      /(.)\1\1/.test(part) ||
+      (part.length === 1 && part !== "a" && part !== "i")
+    ) {
+      return "";
+    }
+  }
+
+  return word;
 }
